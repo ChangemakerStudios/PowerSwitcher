@@ -54,7 +54,8 @@ namespace PowerSwitcher.Tests
         }
 
         [Theory]
-        [InlineData(PowerSettingKind.Range, "Seconds", 900u, "900 Seconds")]
+        [InlineData(PowerSettingKind.Range, "Seconds", 900u, "15 minutes")]
+        [InlineData(PowerSettingKind.Range, "milliseconds", 900u, "900 milliseconds")]
         [InlineData(PowerSettingKind.Range, "%", 100u, "100%")]
         [InlineData(PowerSettingKind.Unknown, null, 254u, "254")]
         [InlineData(PowerSettingKind.Index, null, 1u, "On")]

@@ -74,6 +74,7 @@ Right-click the tray icon → **Edit power plans…**, or **Edit…** in Setting
 </p>
 
 - **Search** by name or description. **Show hidden settings** adds the ones Windows keeps out of Control Panel, which are usually most of them.
+- **Times** such as Sleep after show in hours, minutes or seconds, with a drop-down to change the unit. You can also type `5h`, `90 min` or `1h 30m`.
 - **Changed from defaults** shows only what's been changed, each with its default underneath and a **Reset** button.
 - Changes save as you make them and take effect straight away on the active plan. **Undo** reverses them until you close the window.
 - Each plan is backed up before its first change (to `%LOCALAPPDATA%\Petrroll\PowerSwitcher\Backups`). **Restore** puts a plan back as it was, and **Restore a deleted plan…** brings back one you've deleted.

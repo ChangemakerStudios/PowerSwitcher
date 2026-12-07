@@ -123,7 +123,23 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <Grid Grid.Column="1" Visibility="{Binding IsRange, Converter={StaticResource ShowIf}}">
+                    <!-- A time: an amount and its unit. Typing "5h" or "90 min" works too; changing the unit keeps the amount. -->
+                    <Grid Grid.Column="1" Visibility="{Binding IsDuration, Converter={StaticResource ShowIf}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource Field}" Text="{Binding Text, Mode=OneWay}"
+                                 KeyDown="ValueBox_KeyDown" LostKeyboardFocus="ValueBox_LostKeyboardFocus"
+                                 ToolTip="A number, or a time such as 5h, 90 min or 1h 30m"
+                                 AutomationProperties.Name="{Binding AccessibleName}" />
+                        <ComboBox Grid.Column="1" Style="{StaticResource DropDown}" MinWidth="0" Margin="6,0,0,0" DisplayMemberPath="Name"
+                                  ItemsSource="{x:Static vm:ValueCell.UnitOptions}" SelectedItem="{Binding UnitOption, Mode=OneWay}"
+                                  SelectionChanged="UnitBox_SelectionChanged" PreviewMouseWheel="ChoiceBox_PreviewMouseWheel"
+                                  AutomationProperties.Name="{Binding AccessibleName, StringFormat='{}{0}, unit'}" />
+                    </Grid>
+
+                    <Grid Grid.Column="1" Visibility="{Binding IsPlainRange, Converter={StaticResource ShowIf}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="82" />
                             <ColumnDefinition Width="*" />
