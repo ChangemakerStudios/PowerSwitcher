@@ -20,5 +20,12 @@ namespace PowerSwitcher.TrayApp.ViewModels
 
         public IPowerSchema ActiveSchema { get; set; } = new PowerSchema("High performance", Guid.Empty, true);
         public ObservableCollection<IPowerSchema> Schemas { get; set; }
+
+        public System.Windows.Visibility KeepAwakeActiveVisibility => System.Windows.Visibility.Collapsed;
+        public System.Windows.Visibility KeepAwakeIdleVisibility => System.Windows.Visibility.Visible;
+        public System.Windows.Visibility KeepAwakeExtendVisibility => System.Windows.Visibility.Visible;
+        public bool KeepAwakeScreenOn { get; set; }
+        public string KeepAwakeStatusText => "Awake · 45m left";
+        public string KeepAwakeScreenTooltip => "Keep screen on: Off";
     }
 }

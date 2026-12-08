@@ -70,6 +70,12 @@ namespace PowerSwitcher.TrayApp.Configuration
         bool showOnlyDefaultSchemas = false;
         public bool ShowOnlyDefaultSchemas { get { return showOnlyDefaultSchemas; } set { showOnlyDefaultSchemas = value; RaisePropertyChangedEvent(nameof(ShowOnlyDefaultSchemas)); } }
 
+        bool keepAwakeCancelOnBattery = true;
+        public bool KeepAwakeCancelOnBattery { get { return keepAwakeCancelOnBattery; } set { keepAwakeCancelOnBattery = value; RaisePropertyChangedEvent(nameof(KeepAwakeCancelOnBattery)); } }
+
+        bool keepAwakeScreenOn = false;
+        public bool KeepAwakeScreenOn { get { return keepAwakeScreenOn; } set { keepAwakeScreenOn = value; RaisePropertyChangedEvent(nameof(KeepAwakeScreenOn)); } }
+
         /// <summary>Plans in the order the user put them; empty for Windows' order. Plans not listed come after, in Windows' order.</summary>
         public List<Guid> PlanOrder { get; set; } = new List<Guid>();
 

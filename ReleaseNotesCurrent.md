@@ -1,7 +1,9 @@
 # Release Notes
 
-## PowerPlanSwitcher v0.7.1
+## PowerPlanSwitcher v0.8.0
 
-### Improvements
-- **Times in hours and minutes** - Settings such as Sleep after and Turn off display after now show in hours, minutes or seconds, with a drop-down to change the unit, instead of always in seconds. You can also type times such as `5h`, `90 min` or `1h 30m`. Compare and the default notes read as times too.
-- **Finds updates sooner** - Checks for updates every two hours instead of twelve, when the PC wakes up or is unlocked, and when you open About.
+### New features
+- **Keep awake** - Hold off idle sleep for 30 minutes, 1, 2 or 4 hours, indefinitely, or a custom duration or clock time, from the right-click tray menu or the new compact footer in the flyout.
+- **Keep screen on option** - Toggle keeping the display awake alongside the system, from the tray menu, flyout footer, custom dialog or Settings.
+- **At-a-glance status and notifications** - An amber indicator dot on the tray icon, a live countdown in the tooltip and flyout, quick `+30m` / `Cancel` controls, and Windows notifications when Keep awake starts, updates or cancels.
+- **Battery safety net** - Automatically cancels an active Keep awake timer if you unplug onto battery (configurable under Settings → General).

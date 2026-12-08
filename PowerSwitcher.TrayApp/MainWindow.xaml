@@ -41,7 +41,81 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource WindowForeground}"/>
-            <Setter Property="Padding" Value="0, 0, 10, 12"/>
+            <Setter Property="Padding" Value="0, 0, 10, 6"/>
+        </Style>
+
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <Style x:Key="FooterPillButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource WindowForeground}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="7,4" />
+            <Setter Property="Margin" Value="3,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                                BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MouseOverItemBackground}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ItemHighlightForeground}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SelectedItemBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource WindowForeground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FooterPillToggle" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource WindowForeground}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="7,4" />
+            <Setter Property="Margin" Value="3,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Chrome" CornerRadius="4" Background="{TemplateBinding Background}"
+                                BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SelectedItemBackground}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ItemHighlightForeground}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MouseOverItemBackground}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ItemHighlightForeground}" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MouseOverSelectedItemBackground}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource WindowForeground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="{x:Type ListBoxItem}">
             <Setter Property="FocusVisualStyle">
@@ -114,21 +188,71 @@
         <viewModels:MainWindowViewModelDesign/>
     </d:Window.DataContext>
 
-    <ScrollViewer x:Name="LayoutRoot"
-            VerticalScrollBarVisibility="Auto"
-            CanContentScroll="True"
-            PanningMode="VerticalOnly"
-            Focusable="False"
-            Margin="0"
-            PreviewMouseWheel="LayoutRoot_PreviewMouseWheel"
-            >
-        <ListBox x:Name="ElementsList" KeyboardNavigation.TabNavigation="Cycle" Focusable="False" SelectionMode="Single" ItemsSource="{Binding Schemas}" SelectedItem="{Binding ActiveSchema}" IsSynchronizedWithCurrentItem="False" >
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Label Content="{Binding Name}" Tag="{Binding Guid}" MouseLeftButtonDown="Label_MouseLeftButtonDown" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </ScrollViewer>
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer x:Name="LayoutRoot"
+                Grid.Row="0"
+                VerticalScrollBarVisibility="Auto"
+                CanContentScroll="True"
+                PanningMode="VerticalOnly"
+                Focusable="False"
+                Margin="0"
+                PreviewMouseWheel="LayoutRoot_PreviewMouseWheel"
+                >
+            <ListBox x:Name="ElementsList" KeyboardNavigation.TabNavigation="Cycle" Focusable="False" SelectionMode="Single" ItemsSource="{Binding Schemas}" SelectedItem="{Binding ActiveSchema}" IsSynchronizedWithCurrentItem="False" >
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Label Content="{Binding Name}" Tag="{Binding Guid}" MouseLeftButtonDown="Label_MouseLeftButtonDown" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </ScrollViewer>
+
+        <!-- Compact Keep Awake footer -->
+        <Grid Grid.Row="1">
+            <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource WindowForeground}" Opacity="0.16" />
+
+            <!-- Idle state: quick presets -->
+            <DockPanel Margin="12,8,10,9" Visibility="{Binding KeepAwakeIdleVisibility}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource FooterPillButton}" Content="30m" Tag="30" Click="KeepAwakePreset_Click" ToolTip="Keep awake for 30 minutes" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="1h" Tag="60" Click="KeepAwakePreset_Click" ToolTip="Keep awake for 1 hour" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="2h" Tag="120" Click="KeepAwakePreset_Click" ToolTip="Keep awake for 2 hours" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="4h" Tag="240" Click="KeepAwakePreset_Click" ToolTip="Keep awake for 4 hours" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="&#x221E;" Click="KeepAwakeIndefinite_Click" ToolTip="Keep awake indefinitely" AutomationProperties.Name="Keep awake indefinitely" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="&#x22EF;" Click="KeepAwakeCustom_Click" ToolTip="Custom duration or time…" AutomationProperties.Name="Custom keep awake duration" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Opacity="0.85">
+                    <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,1,7,0" />
+                    <TextBlock Text="Keep awake" FontFamily="Segoe UI" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Active state: live countdown + screen toggle, extend, off -->
+            <DockPanel Margin="12,8,10,9" Visibility="{Binding KeepAwakeActiveVisibility}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ToggleButton Style="{StaticResource FooterPillToggle}" IsChecked="{Binding KeepAwakeScreenOn, Mode=TwoWay}"
+                                  ToolTip="{Binding KeepAwakeScreenTooltip}" AutomationProperties.Name="Keep screen on">
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                    </ToggleButton>
+                    <Button Style="{StaticResource FooterPillButton}" Content="+30m" Click="KeepAwakeExtend_Click"
+                            Visibility="{Binding KeepAwakeExtendVisibility}" ToolTip="Extend by 30 minutes" />
+                    <Button Style="{StaticResource FooterPillButton}" Content="Cancel" Click="KeepAwakeStop_Click"
+                            ToolTip="Cancel Keep awake" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <Ellipse Width="8" Height="8" Fill="#FFB900" VerticalAlignment="Center" Margin="0,1,8,0" />
+                    <TextBlock Text="{Binding KeepAwakeStatusText}" FontFamily="Segoe UI" FontSize="13"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </Grid>
 
 </Window>

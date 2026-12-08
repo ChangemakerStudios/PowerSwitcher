@@ -1,4 +1,5 @@
 ﻿using Petrroll.Helpers;
+using PowerSwitcher.KeepAwake;
 using PowerSwitcher.TrayApp.Configuration;
 using PowerSwitcher.TrayApp.Resources;
 using PowerSwitcher.TrayApp.Services;
@@ -23,17 +24,28 @@ namespace PowerSwitcher.TrayApp
         IPowerManager pwrManager;
         ConfigurationInstance<PowerSwitcherSettings> configuration;
         UpdateService updates;
+        KeepAwakeController keepAwake;
+        PowerPlugStatus lastPowerStatus;
+        WF.ToolStripMenuItem keepAwakeMenuItem;
+        System.Drawing.Font boldMenuFont;
+        System.Windows.Threading.DispatcherTimer keepAwakeTimer;
+        Action onBalloonTipClicked;
         #endregion
 
         #region Contructor
-        public TrayApp(IPowerManager powerManager, ConfigurationInstance<PowerSwitcherSettings> config, UpdateService updateService)
+        public TrayApp(IPowerManager powerManager, ConfigurationInstance<PowerSwitcherSettings> config, UpdateService updateService, KeepAwakeController keepAwakeController)
         {
             this.pwrManager = powerManager;
+            lastPowerStatus = pwrManager.CurrentPowerStatus;
             pwrManager.PropertyChanged += PwrManager_PropertyChanged;
 
             configuration = config;
             configuration.Data.PropertyChanged += Settings_PropertyChanged;
             pwrManager.SetPlanOrder(configuration.Data.PlanOrder); // Every list of plans follows the user's order.
+
+            keepAwake = keepAwakeController;
+            keepAwake.PropertyChanged += KeepAwake_PropertyChanged;
+            keepAwake.StateChanged += KeepAwake_StateChanged;
 
             updates = updateService;
             updates.UpdateReady += Updates_UpdateReady;
@@ -43,7 +55,7 @@ namespace PowerSwitcher.TrayApp
 
             _trayIcon = new WF.NotifyIcon();
             _trayIcon.MouseClick += TrayIcon_MouseClick;
-            _trayIcon.BalloonTipClicked += (s, e) => About_Click(s, e);
+            _trayIcon.BalloonTipClicked += (s, e) => onBalloonTipClicked?.Invoke();
 
             UpdateTheme();
             _trayIcon.Visible = true;
@@ -64,6 +76,11 @@ namespace PowerSwitcher.TrayApp
             _trayIcon.ContextMenuStrip = contextMenuRoot;
 
             var contextMenuRootItems = contextMenuRoot.Items;
+            contextMenuRootItems.Add(new WF.ToolStripSeparator());
+
+            keepAwakeMenuItem = addMenuItem(contextMenuRootItems, "Keep awake");
+            keepAwakeMenuItem.Name = "keepAwake";
+
             contextMenuRootItems.Add(new WF.ToolStripSeparator());
 
             // Shown once an update has downloaded; see Updates_UpdateReady.
@@ -122,30 +139,40 @@ namespace PowerSwitcher.TrayApp
         private System.Drawing.Color? iconBadgeColor;
         private bool? iconLightTheme;
         private System.Drawing.Size? iconSize;
+        private bool? iconKeepAwake;
 
         /// <summary>Re-renders the tray icon and tooltip for the active plan; cheap no-op when nothing changed.</summary>
         private void refreshTrayIcon()
         {
             var schema = pwrManager.CurrentSchema;
-            _trayIcon.Text = trayTooltip(schema);
+            _trayIcon.Text = trayTooltip(schema, keepAwake);
 
             var badgeColor = TrayIconFactory.BadgeColorFor(schema?.Guid, schema?.Name, configuration.Data);
             var isLight = appliedLightTheme ?? ThemeService.IsLightTheme;
             var size = WF.SystemInformation.SmallIconSize;
-            if (_trayIcon.Icon != null && badgeColor == iconBadgeColor && isLight == iconLightTheme && size == iconSize) { return; }
+            var awake = keepAwake?.IsActive == true;
+            if (_trayIcon.Icon != null && badgeColor == iconBadgeColor && isLight == iconLightTheme && size == iconSize && awake == iconKeepAwake) { return; }
 
             var previousIcon = _trayIcon.Icon;
-            _trayIcon.Icon = TrayIconFactory.Create(badgeColor, isLight, size);
+            _trayIcon.Icon = TrayIconFactory.Create(badgeColor, isLight, size, awake);
             previousIcon?.Dispose();
 
             iconBadgeColor = badgeColor;
             iconLightTheme = isLight;
             iconSize = size;
+            iconKeepAwake = awake;
         }
 
-        private static string trayTooltip(IPowerSchema schema)
+        private static string trayTooltip(IPowerSchema schema, KeepAwakeController keepAwake)
         {
             var text = schema == null ? AppStrings.AppName : $"{AppStrings.AppName}: {schema.Name}";
+            if (keepAwake != null && keepAwake.IsActive)
+            {
+                var status = keepAwake.FormatStatus();
+                var screen = keepAwake.KeepScreenOn ? ", screen on" : "";
+                text += keepAwake.IsIndefinite ? $" — Awake indefinitely{screen}" : $" — Awake{screen} ({status})";
+            }
+
             const int maxTooltipLength = 127; // NotifyIcon.Text throws above this.
             return text.Length <= maxTooltipLength ? text : text.Substring(0, maxTooltipLength);
         }
@@ -183,12 +210,55 @@ namespace PowerSwitcher.TrayApp
             if (automaticSwitchingSettings.Contains(e.PropertyName)) { applyAutomaticPlan(); }
             else if (e.PropertyName == nameof(PowerSwitcherSettings.PlanColors)) { refreshTrayIcon(); }
             else if (e.PropertyName == nameof(PowerSwitcherSettings.PlanOrder)) { pwrManager.SetPlanOrder(configuration.Data.PlanOrder); }
+            else if (e.PropertyName == nameof(PowerSwitcherSettings.KeepAwakeScreenOn)) { keepAwake.SetKeepScreenOn(configuration.Data.KeepAwakeScreenOn); }
         }
 
         private void PwrManager_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(IPowerManager.CurrentPowerStatus)) { applyAutomaticPlan(); }
+            if (e.PropertyName == nameof(IPowerManager.CurrentPowerStatus))
+            {
+                var newStatus = pwrManager.CurrentPowerStatus;
+                keepAwake.HandlePowerSourceTransition(lastPowerStatus, newStatus, configuration.Data.KeepAwakeCancelOnBattery);
+                lastPowerStatus = newStatus;
+                applyAutomaticPlan();
+            }
             if (e.PropertyName == nameof(IPowerManager.CurrentSchema)) { refreshTrayIcon(); }
+        }
+
+        private void KeepAwake_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            updateKeepAwakeTimer();
+            refreshTrayIcon();
+        }
+
+        private void KeepAwake_StateChanged(KeepAwakeChangeReason reason)
+        {
+            var notice = keepAwake.FormatNotification(reason);
+            if (notice == null) { return; }
+
+            onBalloonTipClicked = () => ShowFlyout?.Invoke();
+            _trayIcon.ShowBalloonTip(4000, notice.Value.Title, notice.Value.Body, WF.ToolTipIcon.Info);
+        }
+
+        private void updateKeepAwakeTimer()
+        {
+            if (keepAwake.IsActive)
+            {
+                if (keepAwakeTimer == null)
+                {
+                    keepAwakeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+                    keepAwakeTimer.Tick += (s, e) =>
+                    {
+                        keepAwake.CheckExpiration();
+                        refreshTrayIcon();
+                    };
+                }
+                if (!keepAwakeTimer.IsEnabled) { keepAwakeTimer.Start(); }
+            }
+            else
+            {
+                keepAwakeTimer?.Stop();
+            }
         }
 
         // Whether it was work time when automatic switching last ran, so the schedule only acts when work hours start or end.
@@ -239,10 +309,23 @@ namespace PowerSwitcher.TrayApp
         // SystemEvents can arrive on their own thread.
         private void SystemEvents_PowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
         {
-            if (e.Mode == Microsoft.Win32.PowerModes.Resume) { Application.Current?.Dispatcher.BeginInvoke(new Action(checkSchedule)); }
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            {
+                Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    keepAwake.CheckExpiration();
+                    refreshTrayIcon();
+                    checkSchedule();
+                }));
+            }
         }
 
-        private void SystemEvents_TimeChanged(object sender, EventArgs e) => Application.Current?.Dispatcher.BeginInvoke(new Action(checkSchedule));
+        private void SystemEvents_TimeChanged(object sender, EventArgs e) => Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            keepAwake.CheckExpiration();
+            refreshTrayIcon();
+            checkSchedule();
+        }));
 
         #endregion
 
@@ -257,6 +340,107 @@ namespace PowerSwitcher.TrayApp
             foreach (var powerSchema in pwrManager.Schemas)
             {
                 updateTrayMenuWithPowerSchema(powerSchema, position++);
+            }
+
+            refreshKeepAwakeMenu();
+        }
+
+        private void refreshKeepAwakeMenu()
+        {
+            if (keepAwakeMenuItem == null) { return; }
+
+            keepAwake.CheckExpiration();
+            keepAwakeMenuItem.Checked = keepAwake.IsActive;
+            keepAwakeMenuItem.Text = keepAwake.IsActive
+                ? $"Keep awake ({keepAwake.FormatStatus()})"
+                : "Keep awake";
+
+            var items = keepAwakeMenuItem.DropDownItems;
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                items[i].Dispose();
+            }
+
+            if (keepAwake.IsActive)
+            {
+                var cancelItem = addMenuItem(items, "Cancel");
+                if (boldMenuFont == null) { boldMenuFont = new System.Drawing.Font(cancelItem.Font, System.Drawing.FontStyle.Bold); }
+                cancelItem.Font = boldMenuFont;
+                cancelItem.Click += (s, e) => keepAwake.Stop();
+
+                if (keepAwake.IsTimed)
+                {
+                    var add30 = addMenuItem(items, "+30 minutes");
+                    add30.Click += (s, e) => keepAwake.Extend(TimeSpan.FromMinutes(30));
+
+                    var add60 = addMenuItem(items, "+1 hour");
+                    add60.Click += (s, e) => keepAwake.Extend(TimeSpan.FromHours(1));
+                }
+
+                items.Add(new WF.ToolStripSeparator());
+            }
+
+            foreach (var preset in KeepAwakeController.Presets)
+            {
+                var duration = preset.Duration;
+                var presetItem = addMenuItem(items, preset.Label);
+                presetItem.Click += (s, e) => keepAwake.StartFor(duration);
+            }
+
+            var indefiniteItem = addMenuItem(items, "Indefinitely");
+            indefiniteItem.Checked = keepAwake.IsIndefinite;
+            indefiniteItem.Click += (s, e) => keepAwake.StartIndefinitely();
+
+            var customItem = addMenuItem(items, "Custom…");
+            customItem.Click += (s, e) => ShowCustomKeepAwakeDialog();
+
+            items.Add(new WF.ToolStripSeparator());
+
+            var screenItem = addMenuItem(items, "Keep screen on");
+            screenItem.Checked = keepAwake.KeepScreenOn;
+            screenItem.Click += (s, e) =>
+            {
+                var next = !keepAwake.KeepScreenOn;
+                configuration.Data.KeepAwakeScreenOn = next;
+                configuration.Save();
+                keepAwake.SetKeepScreenOn(next);
+            };
+        }
+
+        private KeepAwakeDialog keepAwakeDialog;
+
+        /// <summary>Opens the custom Keep Awake duration/time dialog.</summary>
+        public void ShowCustomKeepAwakeDialog()
+        {
+            if (keepAwakeDialog != null)
+            {
+                if (keepAwakeDialog.WindowState == WindowState.Minimized) { keepAwakeDialog.WindowState = WindowState.Normal; }
+                keepAwakeDialog.Activate();
+                return;
+            }
+
+            var dialog = new KeepAwakeDialog(keepAwake.KeepScreenOn);
+            keepAwakeDialog = dialog;
+            try
+            {
+                if (dialog.ShowDialog() == true)
+                {
+                    configuration.Data.KeepAwakeScreenOn = dialog.KeepScreenOn;
+                    configuration.Save();
+
+                    if (dialog.SelectedDuration.HasValue)
+                    {
+                        keepAwake.StartFor(dialog.SelectedDuration.Value, dialog.KeepScreenOn);
+                    }
+                    else if (dialog.SelectedDeadlineUtc.HasValue)
+                    {
+                        keepAwake.StartUntilUtc(dialog.SelectedDeadlineUtc.Value, dialog.KeepScreenOn);
+                    }
+                }
+            }
+            finally
+            {
+                keepAwakeDialog = null;
             }
         }
 
@@ -316,6 +500,7 @@ namespace PowerSwitcher.TrayApp
                 updateItem.Visible = true;
             }
 
+            onBalloonTipClicked = () => About_Click(this, EventArgs.Empty);
             _trayIcon.ShowBalloonTip(10000, $"{AppStrings.AppName} {updates.PendingVersion} is ready",
                 "Restart from the tray menu to update, or it'll be applied the next time the app closes.", WF.ToolTipIcon.Info);
         }
@@ -326,6 +511,7 @@ namespace PowerSwitcher.TrayApp
             if (updates.State != UpdateState.Ready) { return; }
 
             // Velopack ends the process without WPF's Exit, so don't leave a ghost icon in the tray.
+            keepAwake.Dispose();
             _trayIcon.Visible = false;
             updates.ApplyAndRestart();
         }
@@ -377,6 +563,10 @@ namespace PowerSwitcher.TrayApp
         void Exit_Click(object sender, EventArgs e)
         {
             stopScheduleChecks();
+            keepAwakeTimer?.Stop();
+            keepAwake.Dispose();
+            boldMenuFont?.Dispose();
+
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
 
