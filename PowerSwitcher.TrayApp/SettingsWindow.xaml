@@ -291,6 +291,28 @@
                                            Margin="0,8,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="Keep awake" />
+
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="KeepAwakeCancelOnBatteryToggle" Style="{StaticResource ToggleSwitch}"
+                                      Checked="KeepAwakeCancelOnBatteryToggle_Changed" Unchecked="KeepAwakeCancelOnBatteryToggle_Changed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="Turn off when switching to battery" />
+                                    <TextBlock Style="{StaticResource SettingDescription}" Text="Cancels an active Keep awake timer if you unplug your PC." />
+                                </StackPanel>
+                            </CheckBox>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <CheckBox x:Name="KeepAwakeScreenOnToggle" Style="{StaticResource ToggleSwitch}"
+                                      Checked="KeepAwakeScreenOnToggle_Changed" Unchecked="KeepAwakeScreenOnToggle_Changed">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="Keep screen on too" />
+                                    <TextBlock Style="{StaticResource SettingDescription}" Text="Prevents the display from turning off while Keep awake is active." />
+                                </StackPanel>
+                            </CheckBox>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

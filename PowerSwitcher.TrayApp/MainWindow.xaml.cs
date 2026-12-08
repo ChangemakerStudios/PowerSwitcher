@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -14,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace PowerSwitcher.TrayApp
 {
@@ -26,8 +28,13 @@ namespace PowerSwitcher.TrayApp
     /// </summary>
     public partial class MainWindow : Window
     {
+        readonly DispatcherTimer flyoutRefreshTimer;
+
         public MainWindow()
         {
+            flyoutRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            flyoutRefreshTimer.Tick += (s, e) => ViewModel.RefreshKeepAwake();
+
             InitializeComponent();
             createAndHideWindow();
 
@@ -55,6 +62,7 @@ namespace PowerSwitcher.TrayApp
         {
             if (this.Visibility == Visibility.Visible)
             {
+                flyoutRefreshTimer.Stop();
                 this.HideWithAnimation();
             }
             else
@@ -62,22 +70,30 @@ namespace PowerSwitcher.TrayApp
                 ViewModel.Refresh();
                 UpdateTheme();
                 UpdateWindowPosition();
+                flyoutRefreshTimer.Start();
                 this.ShowWithAnimation();
             }
         }
 
         private void Window_Deactivated(object sender, EventArgs e)
         {
+            flyoutRefreshTimer?.Stop();
             this.HideWithAnimation();
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Escape || e.Key == Key.Enter)
+            if (e.Key == Key.Escape)
             {
+                flyoutRefreshTimer.Stop();
                 this.HideWithAnimation();
             }
-            else if (e.Key == Key.Down || e.Key == Key.Up)
+            else if (e.Key == Key.Enter && !(Keyboard.FocusedElement is ButtonBase))
+            {
+                flyoutRefreshTimer.Stop();
+                this.HideWithAnimation();
+            }
+            else if ((e.Key == Key.Down || e.Key == Key.Up) && ElementsList.IsKeyboardFocusWithin)
             {
                 handleUpDownArrows(sender, e);
             }
@@ -85,13 +101,10 @@ namespace PowerSwitcher.TrayApp
 
         private static void handleUpDownArrows(object sender, KeyEventArgs e)
         {
-            var list = (sender as MainWindow).ElementsList;
-            var focusedElement = (Keyboard.FocusedElement as UIElement);
-            FocusNavigationDirection direction = FocusNavigationDirection.Next;
+            var focusedElement = Keyboard.FocusedElement as UIElement;
+            if (focusedElement == null) { return; }
 
-            if (e.Key == Key.Down) { direction = FocusNavigationDirection.Next; }
-            else if (e.Key == Key.Up) { direction = FocusNavigationDirection.Previous; }
-
+            FocusNavigationDirection direction = e.Key == Key.Down ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous;
             focusedElement.MoveFocus(new TraversalRequest(direction));
             e.Handled = true;
         }
@@ -120,9 +133,9 @@ namespace PowerSwitcher.TrayApp
 
         private void UpdateWindowPosition()
         {
-            LayoutRoot.UpdateLayout();
-            LayoutRoot.Measure(new Size(double.PositiveInfinity, MaxHeight));
-            Height = LayoutRoot.DesiredSize.Height;
+            RootGrid.UpdateLayout();
+            RootGrid.Measure(new Size(Width, MaxHeight));
+            Height = Math.Min(MaxHeight, RootGrid.DesiredSize.Height);
 
             var taskbarState = TaskbarService.GetWinTaskbarState();
             switch (taskbarState.TaskbarPosition)
@@ -155,6 +168,7 @@ namespace PowerSwitcher.TrayApp
             var config = currApp.Configuration;
             if (config.Data.AutomaticFlyoutHideAfterClick)
             {
+                flyoutRefreshTimer.Stop();
                 this.HideWithAnimation();
             }
         }
@@ -164,6 +178,27 @@ namespace PowerSwitcher.TrayApp
             ScrollViewer scv = (ScrollViewer)sender;
             scv.ScrollToVerticalOffset(scv.VerticalOffset - e.Delta);
             e.Handled = true;
+        }
+
+        private void KeepAwakePreset_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is string minutesText && int.TryParse(minutesText, out var minutes))
+            {
+                ViewModel.StartKeepAwake(TimeSpan.FromMinutes(minutes));
+            }
+        }
+
+        private void KeepAwakeIndefinite_Click(object sender, RoutedEventArgs e) => ViewModel.StartKeepAwakeIndefinitely();
+
+        private void KeepAwakeExtend_Click(object sender, RoutedEventArgs e) => ViewModel.ExtendKeepAwake(TimeSpan.FromMinutes(30));
+
+        private void KeepAwakeStop_Click(object sender, RoutedEventArgs e) => ViewModel.StopKeepAwake();
+
+        private void KeepAwakeCustom_Click(object sender, RoutedEventArgs e)
+        {
+            flyoutRefreshTimer.Stop();
+            this.HideWithAnimation();
+            (Application.Current as App)?.TrayApp?.ShowCustomKeepAwakeDialog();
         }
     }
 }

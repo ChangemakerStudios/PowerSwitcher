@@ -118,6 +118,8 @@ namespace PowerSwitcher.TrayApp
             OnlyDefaultToggle.IsChecked = data.ShowOnlyDefaultSchemas;
             ShortcutToggle.IsChecked = data.ShowOnShortcutSwitch;
             StartupToggle.IsChecked = RunAtStartupService.IsEnabled;
+            KeepAwakeCancelOnBatteryToggle.IsChecked = data.KeepAwakeCancelOnBattery;
+            KeepAwakeScreenOnToggle.IsChecked = data.KeepAwakeScreenOn;
 
             pwrManager.UpdateSchemas();
             loadPlans();
@@ -130,12 +132,24 @@ namespace PowerSwitcher.TrayApp
             updateShortcutError();
 
             pwrManager.Schemas.CollectionChanged += Schemas_CollectionChanged;
+            configuration.Data.PropertyChanged += ConfigurationData_PropertyChanged;
         }
 
         protected override void OnClosed(EventArgs e)
         {
             pwrManager.Schemas.CollectionChanged -= Schemas_CollectionChanged;
+            configuration.Data.PropertyChanged -= ConfigurationData_PropertyChanged;
             base.OnClosed(e);
+        }
+
+        private void ConfigurationData_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(PowerSwitcherSettings.KeepAwakeScreenOn))
+            {
+                loading = true;
+                KeepAwakeScreenOnToggle.IsChecked = configuration.Data.KeepAwakeScreenOn;
+                loading = false;
+            }
         }
 
         private void EditPlansButton_Click(object sender, RoutedEventArgs e) => openPlanEditor();
@@ -566,6 +580,20 @@ namespace PowerSwitcher.TrayApp
         }
 
         #endregion
+
+        private void KeepAwakeCancelOnBatteryToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if (loading) { return; }
+            configuration.Data.KeepAwakeCancelOnBattery = KeepAwakeCancelOnBatteryToggle.IsChecked == true;
+            configuration.Save();
+        }
+
+        private void KeepAwakeScreenOnToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            if (loading) { return; }
+            configuration.Data.KeepAwakeScreenOn = KeepAwakeScreenOnToggle.IsChecked == true;
+            configuration.Save();
+        }
 
         private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
     }

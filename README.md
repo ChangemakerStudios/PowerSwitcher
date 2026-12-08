@@ -22,6 +22,7 @@ The tray icon carries a coloured dot for the active plan, so you can tell at a g
 - **The active plan at a glance** — a coloured dot on the tray icon, one colour per plan. Pick each plan's colour, and the order plans are listed in, in Settings.
 - **Automatic switching** — choose one plan for when you're plugged in and another for battery.
 - **Work-hours schedule** — one plan during your work days and hours (say, High performance) and another the rest of the time (say, Balanced, set to sleep sooner).
+- **Keep awake** — hold off idle sleep for 30 minutes, 1–4 hours, indefinitely, or a custom duration or clock time, from the flyout footer or tray menu. Optionally keep the screen on too, with automatic cancellation if you unplug onto battery.
 - **Edit any plan** — every setting, including the ones Windows hides, with plugged-in and battery values side by side. Search, see what's changed from the defaults, and reset it.
 - **Compare plans** — see only the settings that differ between two plans, and copy a setting across.
 - **Manage plans** — duplicate, rename and delete plans, with a backup of each plan before its first change.

@@ -1,0 +1,131 @@
+<local:ThemedDialogWindow x:Class="PowerSwitcher.TrayApp.KeepAwakeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PowerSwitcher.TrayApp"
+        Title="Keep awake"
+        Icon="AppIcon.ico"
+        Width="400"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextPrimary}">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/PowerSwitcher.TrayApp;component/Themes/DialogResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="ModeChip" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorder}" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid>
+                                <Border x:Name="Chrome" CornerRadius="16" MinHeight="32" Padding="{TemplateBinding Padding}" BorderThickness="1"
+                                        Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                                    <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                </Border>
+                                <Border x:Name="FocusRing" CornerRadius="16" BorderThickness="2" BorderBrush="{DynamicResource TextPrimary}" Visibility="Collapsed" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Accent}" />
+                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Chrome" Property="Opacity" Value="0.9" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="FocusRing" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock Text="Keep awake" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Style="{StaticResource Secondary}" Margin="0,4,0,14"
+                   Text="Prevent the PC from going to sleep automatically for a set time." />
+
+        <UniformGrid Columns="2" Rows="1" Margin="0,0,-8,12">
+            <RadioButton x:Name="DurationModeButton" Style="{StaticResource ModeChip}" GroupName="KeepAwakeMode"
+                         Content="For a duration" IsChecked="True" Margin="0,0,8,0"
+                         Checked="ModeButton_Checked" />
+            <RadioButton x:Name="UntilModeButton" Style="{StaticResource ModeChip}" GroupName="KeepAwakeMode"
+                         Content="Until a time" Margin="0,0,8,0"
+                         Checked="ModeButton_Checked" />
+        </UniformGrid>
+
+        <!-- For a duration -->
+        <Border x:Name="DurationCard" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Hours" Margin="0,0,0,6" />
+                    <TextBox x:Name="HoursBox" Style="{StaticResource Field}" Text="1" MaxLength="2"
+                             PreviewTextInput="NumericBox_PreviewTextInput" TextChanged="Input_Changed"
+                             AutomationProperties.Name="Hours" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Minutes" Margin="0,0,0,6" />
+                    <TextBox x:Name="MinutesBox" Style="{StaticResource Field}" Text="30" MaxLength="3"
+                             PreviewTextInput="NumericBox_PreviewTextInput" TextChanged="Input_Changed"
+                             AutomationProperties.Name="Minutes" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Until a time -->
+        <Border x:Name="UntilCard" Style="{StaticResource Card}" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="Stay awake until" Margin="0,0,0,6" />
+                <ComboBox x:Name="UntilTimeBox" Style="{StaticResource DropDown}" DisplayMemberPath="Label"
+                          MaxDropDownHeight="300" SelectionChanged="UntilTimeBox_SelectionChanged"
+                          AutomationProperties.Name="Stay awake until time" />
+            </StackPanel>
+        </Border>
+
+        <!-- Screen option -->
+        <Border Style="{StaticResource Card}" Margin="0,4,0,0">
+            <CheckBox x:Name="ScreenOnToggle" Style="{StaticResource ToggleSwitch}"
+                      Checked="ScreenOnToggle_Changed" Unchecked="ScreenOnToggle_Changed">
+                <StackPanel>
+                    <TextBlock Text="Keep screen on too" />
+                    <TextBlock Style="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,0"
+                               Text="Also prevent the display from turning off." />
+                </StackPanel>
+            </CheckBox>
+        </Border>
+
+        <TextBlock x:Name="SummaryText" Style="{StaticResource Secondary}" Margin="2,10,2,0" FontSize="12" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Style="{StaticResource DialogButton}" Content="Cancel" Click="CancelButton_Click" />
+            <Button x:Name="StartButton" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                    Content="Start" IsDefault="True" Click="StartButton_Click" />
+        </StackPanel>
+    </StackPanel>
+</local:ThemedDialogWindow>

@@ -24,6 +24,7 @@ namespace PowerSwitcher.TrayApp.Services
         static readonly Color TealColor = Color.FromArgb(0x17, 0xB2, 0xA6);
         static readonly Color PinkColor = Color.FromArgb(0xE8, 0x55, 0x9C);
         static readonly Color GoldColor = Color.FromArgb(0xD9, 0xA4, 0x00);
+        static readonly Color KeepAwakeIndicatorColor = Color.FromArgb(0xFF, 0xB9, 0x00);
 
         // Custom/OEM plans; picked by GUID so a plan keeps its colour across restarts.
         static readonly Color[] CustomPlanColors = { PurpleColor, TealColor, PinkColor, GoldColor };
@@ -103,9 +104,9 @@ namespace PowerSwitcher.TrayApp.Services
             return true;
         }
 
-        public static Icon Create(Color? badgeColor, bool isLightTheme, Size size)
+        public static Icon Create(Color? badgeColor, bool isLightTheme, Size size, bool keepAwake = false)
         {
-            using (var bitmap = CreateBitmap(badgeColor, isLightTheme, size))
+            using (var bitmap = CreateBitmap(badgeColor, isLightTheme, size, keepAwake))
             {
                 var hIcon = bitmap.GetHicon();
                 try
@@ -119,7 +120,7 @@ namespace PowerSwitcher.TrayApp.Services
             }
         }
 
-        public static Bitmap CreateBitmap(Color? badgeColor, bool isLightTheme, Size size)
+        public static Bitmap CreateBitmap(Color? badgeColor, bool isLightTheme, Size size, bool keepAwake = false)
         {
             // Tray.ico has a white glyph, TrayLightTheme.ico has a black one.
             var iconFile = isLightTheme ? "TrayLightTheme.ico" : "Tray.ico";
@@ -139,6 +140,7 @@ namespace PowerSwitcher.TrayApp.Services
             }
 
             if (badgeColor != null) { drawBadge(bitmap, badgeColor.Value); }
+            if (keepAwake) { drawKeepAwakeIndicator(bitmap, KeepAwakeIndicatorColor); }
 
             return bitmap;
         }
@@ -154,16 +156,32 @@ namespace PowerSwitcher.TrayApp.Services
 
             float dotRadius = 4.0f * scale;                    // 8px dot at 16px
             float gap = Math.Max(1f, (float)Math.Round(scale)); // transparent ring separating dot from glyph
+            drawDot(bitmap, color, bitmap.Width - dotRadius, bitmap.Height - dotRadius, dotRadius, gap);
+        }
+
+        /// <summary>Small amber dot in the top-right corner while Keep Awake is active.</summary>
+        private static void drawKeepAwakeIndicator(Bitmap bitmap, Color color)
+        {
+            int size = Math.Min(bitmap.Width, bitmap.Height);
+            float scale = size / 16f;
+
+            float dotRadius = 2.6f * scale;                    // ~5px dot at 16px
+            float gap = Math.Max(1f, (float)Math.Round(scale));
+            drawDot(bitmap, color, bitmap.Width - dotRadius, dotRadius, dotRadius, gap);
+        }
+
+        private static void drawDot(Bitmap bitmap, Color color, float cx, float cy, float dotRadius, float gap)
+        {
             float eraseRadius = dotRadius + gap;
-            float cx = bitmap.Width - dotRadius;
-            float cy = bitmap.Height - dotRadius;
 
             int left = Math.Max(0, (int)Math.Floor(cx - eraseRadius));
             int top = Math.Max(0, (int)Math.Floor(cy - eraseRadius));
+            int right = Math.Min(bitmap.Width, (int)Math.Ceiling(cx + eraseRadius));
+            int bottom = Math.Min(bitmap.Height, (int)Math.Ceiling(cy + eraseRadius));
 
-            for (int y = top; y < bitmap.Height; y++)
+            for (int y = top; y < bottom; y++)
             {
-                for (int x = left; x < bitmap.Width; x++)
+                for (int x = left; x < right; x++)
                 {
                     float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
                     float dist = (float)Math.Sqrt(dx * dx + dy * dy);

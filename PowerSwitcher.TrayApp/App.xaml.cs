@@ -1,5 +1,6 @@
 ﻿using Microsoft.Win32;
 using Petrroll.Helpers;
+using PowerSwitcher.KeepAwake;
 using PowerSwitcher.TrayApp.Configuration;
 using PowerSwitcher.TrayApp.Services;
 using System;
@@ -21,6 +22,7 @@ namespace PowerSwitcher.TrayApp
         public bool HotKeyFailed { get; private set; }
 
         public IPowerManager PowerManager { get; private set; }
+        public KeepAwakeController KeepAwake { get; private set; }
         public TrayApp TrayApp { get; private set; }
         public ConfigurationInstance<PowerSwitcherSettings> Configuration { get; private set; }
         public UpdateService Updates { get; private set; }
@@ -42,9 +44,10 @@ namespace PowerSwitcher.TrayApp
             HotKeyFailed = false;
 
             PowerManager = new PowerManager();
+            KeepAwake = new KeepAwakeController(initialKeepScreenOn: Configuration.Data.KeepAwakeScreenOn);
             Updates = new UpdateService();
             MainWindow = new MainWindow();
-            TrayApp = new TrayApp(PowerManager, Configuration, Updates); //Has to be last because it hooks to MainWindow
+            TrayApp = new TrayApp(PowerManager, Configuration, Updates, KeepAwake); //Has to be last because it hooks to MainWindow
 
             Configuration.Data.PropertyChanged += Configuration_PropertyChanged;
             ApplyHotkeyFromConfiguration();
@@ -140,6 +143,7 @@ namespace PowerSwitcher.TrayApp
         {
             SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
             DisposeMutex();
+            KeepAwake?.Dispose();
             PowerManager?.Dispose();
             HotKeyManager?.Dispose();
             Updates?.ApplyOnExit(); // A downloaded update the user didn't restart for is applied now.
