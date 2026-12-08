@@ -340,15 +340,50 @@ namespace PowerSwitcher.TrayApp
             if (text == cell.Text) { return; }
 
             var definition = cell.Row.Definition;
-            if (!uint.TryParse(text, out var value) || !definition.AcceptsValue(value))
+            uint value;
+            var valid = cell.IsDuration
+                ? Durations.TryParse(text, cell.Unit, out value)
+                : uint.TryParse(text, out value);
+
+            if (!valid || !definition.AcceptsValue(value))
             {
                 box.SetCurrentValue(TextBox.TextProperty, cell.Text);
-                showStatus($"{cell.Row.Name} must be a whole number from {definition.Min} to {definition.Max}.");
+                showStatus(cell.IsDuration
+                    ? $"{cell.Row.Name} must be a time{timeRange(definition)}, such as 30, 5h or 1h 30m."
+                    : $"{cell.Row.Name} must be a whole number from {definition.Min} to {definition.Max}.");
                 return;
             }
 
             applyValues(cell.Row, cell.IsAc ? value : null, cell.IsAc ? null : value);
         }
+
+        // Switching unit keeps the amount: "5" "seconds" becomes "5" "hours". Undo puts it back if that wasn't meant.
+        private void UnitBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var box = (ComboBox)sender;
+
+            // Only a person using this drop-down can change a plan; filling it in as a row appears must not.
+            if (!box.IsDropDownOpen && !box.IsKeyboardFocusWithin) { return; }
+            if (!(box.DataContext is ValueCell cell) || !(box.SelectedItem is DurationUnitOption option) || cell.Value == null) { return; }
+            if (option.Unit == cell.Unit) { return; }
+
+            var amount = (ulong)(cell.Value.Value / (uint)cell.Unit);
+            var value = amount * (uint)option.Unit;
+            var definition = cell.Row.Definition;
+
+            if (value > uint.MaxValue || !definition.AcceptsValue((uint)value))
+            {
+                box.SetCurrentValue(ComboBox.SelectedItemProperty, cell.UnitOption);
+                showStatus($"{amount} {Durations.UnitName(option.Unit, amount != 1)} is more than {cell.Row.Name} allows{timeRange(definition, " (")}{(definition.Max == uint.MaxValue ? "" : ")")}.");
+                return;
+            }
+
+            applyValues(cell.Row, cell.IsAc ? (uint)value : null, cell.IsAc ? null : (uint)value);
+        }
+
+        // Most times have no real upper limit (Windows' maximum is over 136 years), so only a real one is worth saying.
+        private static string timeRange(PowerSettingDefinition definition, string lead = " ") =>
+            definition.Max == uint.MaxValue ? "" : $"{lead}from {definition.FormatValue(definition.Min)} to {definition.FormatValue(definition.Max)}";
 
         private void ChoiceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

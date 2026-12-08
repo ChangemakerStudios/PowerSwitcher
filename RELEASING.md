@@ -1,6 +1,6 @@
 # Release Procedure
 
-PowerPlanSwitcher follows [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/), uses [GitVersion](https://gitversion.net/) (ContinuousDelivery mode) for versions and [Velopack](https://velopack.io/) for the installer and updates. GitHub Actions builds, packages and uploads automatically based on the branch. The setup is modelled on [Papercut SMTP](https://github.com/ChangemakerStudios/Papercut-SMTP/blob/develop/RELEASING.md).
+PowerPlanSwitcher follows [Gitflow](https://nvie.com/posts/a-successful-git-branching-model/), uses [GitVersion](https://gitversion.net/) (ContinuousDelivery mode) for versions and [Velopack](https://velopack.io/) for the installer and updates. GitHub Actions builds, packages and uploads automatically based on the branch.
 
 ## Branch Overview
 
@@ -53,7 +53,7 @@ The packages are framework-dependent: Setup installs the .NET 10 Desktop Runtime
    git push origin master --tags
    ```
    CI builds and packages x64 and Arm64 and uploads them to a **draft** GitHub release `X.Y.Z`.
-5. **Publish the draft** on GitHub (Releases → the draft → Publish), or `gh release edit X.Y.Z --draft=false --latest`. Installed `-stable` copies pick it up within 12 hours.
+5. **Publish the draft** on GitHub (Releases → the draft → Publish), or `gh release edit X.Y.Z --draft=false --latest`. Installed `-stable` copies pick it up within about 2 hours, or sooner when they start, wake up or open About.
 6. **Merge back into `develop`**
    ```bash
    git checkout develop && git merge --no-ff release/X.Y.Z && git push origin develop
@@ -77,7 +77,7 @@ Set `POWERSWITCHER_UPDATE_SOURCE` to a local `releases` folder before starting a
 |------|---------|
 | [build.cake](build.cake) | Cake build script — build, package and upload tasks |
 | [build.ps1](build.ps1) | Bootstrap: restores Cake, runs `build.cake` |
-| [build/Velopack.cake](build/Velopack.cake) | `vpk pack` / `vpk upload github` helpers (shared with Papercut) |
+| [build/Velopack.cake](build/Velopack.cake) | `vpk pack` / `vpk upload github` helpers |
 | [.github/workflows/build.yml](.github/workflows/build.yml) | CI pipeline |
 | [GitVersion.yml](GitVersion.yml) | Versioning configuration |
 | [ReleaseNotesCurrent.md](ReleaseNotesCurrent.md) | Notes for the current version, embedded in the packages |

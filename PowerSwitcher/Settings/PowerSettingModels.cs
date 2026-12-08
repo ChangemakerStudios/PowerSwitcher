@@ -49,7 +49,7 @@ namespace PowerSwitcher.Settings
             }
         }
 
-        /// <summary>A value as people read it: the choice's name, or the number with its units.</summary>
+        /// <summary>A value as people read it: the choice's name, a time in hours and minutes, or the number with its units.</summary>
         public string FormatValue(uint? value)
         {
             if (value == null) { return "—"; }
@@ -58,6 +58,8 @@ namespace PowerSwitcher.Settings
             {
                 return Choices.FirstOrDefault(choice => choice.Index == value)?.Name ?? value.ToString();
             }
+
+            if (Durations.IsInSeconds(this)) { return Durations.Format(value.Value); }
 
             if (string.IsNullOrEmpty(Units)) { return value.ToString(); }
             return Units == "%" ? $"{value}%" : $"{value} {Units}";

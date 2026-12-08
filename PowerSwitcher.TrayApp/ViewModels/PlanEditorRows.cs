@@ -102,6 +102,9 @@ namespace PowerSwitcher.TrayApp.ViewModels
         }
     }
 
+    /// <summary>An entry in a time setting's unit drop-down.</summary>
+    public sealed record DurationUnitOption(DurationUnit Unit, string Name);
+
     /// <summary>One side of a setting: its plugged-in value or its battery value.</summary>
     public sealed class ValueCell : ObservableObject
     {
@@ -118,13 +121,21 @@ namespace PowerSwitcher.TrayApp.ViewModels
         public uint? Default => IsAc ? Row.Value.AcDefault : Row.Value.DcDefault;
 
         public bool IsRange => Row.Definition.Kind == PowerSettingKind.Range;
+
+        // A time in seconds is shown as an amount and a unit: 3600 as "1" "hours". Other ranges show the raw number.
+        public bool IsDuration => Durations.IsInSeconds(Row.Definition);
+        public bool IsPlainRange => IsRange && !IsDuration;
+        public DurationUnit Unit => Durations.BestUnit(Value ?? 0);
+        public static IReadOnlyList<DurationUnitOption> UnitOptions { get; } = new[] { DurationUnit.Seconds, DurationUnit.Minutes, DurationUnit.Hours }
+            .Select(unit => new DurationUnitOption(unit, Durations.UnitName(unit))).ToList();
+        public DurationUnitOption UnitOption => UnitOptions.First(option => option.Unit == Unit);
         public bool IsIndex => Row.Definition.Kind == PowerSettingKind.Index;
         public bool IsReadOnly => Row.Definition.Kind == PowerSettingKind.Unknown;
         public IReadOnlyList<PowerSettingChoice> Choices => Row.Definition.Choices;
         public string Units => Row.Definition.Units;
         public string AccessibleName => $"{Row.Name}, {(IsAc ? "plugged in" : "on battery")}";
 
-        public string Text => Value?.ToString() ?? string.Empty;
+        public string Text => Value == null ? string.Empty : IsDuration ? (Value.Value / (uint)Unit).ToString() : Value.ToString();
         public PowerSettingChoice Choice => Choices.FirstOrDefault(choice => choice.Index == Value);
         public string Display => Row.Definition.FormatValue(Value);
         public bool IsModified => IsAc ? Row.Value.IsAcModified : Row.Value.IsDcModified;
@@ -136,7 +147,7 @@ namespace PowerSwitcher.TrayApp.ViewModels
 
         public void Refresh()
         {
-            foreach (var property in new[] { nameof(Value), nameof(Text), nameof(Choice), nameof(Display), nameof(IsModified), nameof(IsRowModified), nameof(DefaultNote), nameof(CanReset) })
+            foreach (var property in new[] { nameof(Value), nameof(Text), nameof(Unit), nameof(UnitOption), nameof(Choice), nameof(Display), nameof(IsModified), nameof(IsRowModified), nameof(DefaultNote), nameof(CanReset) })
             {
                 RaisePropertyChangedEvent(property);
             }
