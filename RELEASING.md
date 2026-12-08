@@ -53,7 +53,7 @@ The packages are framework-dependent: Setup installs the .NET 10 Desktop Runtime
    git push origin master --tags
    ```
    CI builds and packages x64 and Arm64 and uploads them to a **draft** GitHub release `X.Y.Z`.
-5. **Publish the draft** on GitHub (Releases → the draft → Publish), or `gh release edit X.Y.Z --draft=false --latest`. Installed `-stable` copies pick it up within 12 hours.
+5. **Publish the draft** on GitHub (Releases → the draft → Publish), or `gh release edit X.Y.Z --draft=false --latest`. Installed `-stable` copies pick it up within about 2 hours, or sooner when they start, wake up or open About.
 6. **Merge back into `develop`**
    ```bash
    git checkout develop && git merge --no-ff release/X.Y.Z && git push origin develop
